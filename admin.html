@@ -53,6 +53,12 @@
 </form>
 <div class="registry-table-wrap"><table><thead><tr><th>DEVICE ID</th><th>TYPE</th><th>CONTAINER</th><th>CRATE</th><th>SHIPMENT</th><th>COMMODITY</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody id="registry-rows"><tr><td colspan="8">Loading registry…</td></tr></tbody></table></div>
 </section>
+<section class="admin-section" id="passkey-manager">
+<h2>Registration Passkey Manager</h2><p>Generate a cryptographically random, single-use passkey. Copy it and provide it to the customer securely. The raw passkey is shown only once.</p>
+<form id="passkey-form" class="registry-form"><div class="registry-fields"><label>Passkey label / customer reference <input id="passkey-label" maxlength="60" placeholder="Customer or project reference"></label></div><div class="registry-actions"><button class="button primary" type="submit">Generate single-use passkey</button><span id="passkey-message" role="status"></span></div></form>
+<div id="new-passkey" class="admin-alert" hidden></div>
+<div class="registry-table-wrap"><table><thead><tr><th>LABEL</th><th>STATUS</th><th>CREATED</th><th>USED BY</th><th>DEVICE</th></tr></thead><tbody id="passkey-rows"><tr><td colspan="5">Loading passkeys…</td></tr></tbody></table></div>
+</section>
 <section class="admin-section"><h2>Other management modules</h2><div class="admin-cards">
 <article class="admin-action"><span class="coming">UPCOMING</span><p><b>Passkey manager</b></p><p>Generate single-use registration credentials, revoke them and inspect their status.</p></article>
 <article class="admin-action"><span class="coming">UPCOMING</span><p><b>User request approvals</b></p><p>Review reassignment and credential-change requests before active records change.</p></article>
