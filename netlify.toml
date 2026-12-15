@@ -1,9 +1,22 @@
 [build]
   publish = "."
 
+# QR scan entry point: show the choice page first.
 [[redirects]]
   from = "/device/*"
+  to = "/qr.html?id=:splat"
+  status = 200
+
+# Public, read-only device data page.
+[[redirects]]
+  from = "/view/*"
   to = "/device.html?id=:splat"
+  status = 200
+
+# Registration route (secured workflow will be connected in the next stage).
+[[redirects]]
+  from = "/register/*"
+  to = "/register.html?id=:splat"
   status = 200
 
 [[redirects]]
