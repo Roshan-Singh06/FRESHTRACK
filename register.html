@@ -28,7 +28,7 @@
   </main>
   <script>
     const id = (new URLSearchParams(location.search).get("id") || "").toUpperCase();
-    const valid = /^CRATEX\\d{3}$/.test(id);
+    const valid = /^CRATEX\d{3}$/.test(id);
     document.getElementById("registration-device").textContent = valid ? id : "Invalid device ID";
     document.getElementById("registration-heading").textContent = valid ? "Register " + id : "Invalid registration link";
   </script>
