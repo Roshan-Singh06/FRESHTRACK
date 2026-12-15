@@ -237,6 +237,7 @@ onAuthStateChanged(auth, async user => {
     content.hidden = false;
     await loadDevices();
     await loadPasskeys();
+    await loadCustomerRequests();
   } catch (error) {
     console.error("Admin authorization check failed:", error);
     loading.hidden = true; denied.hidden = false;
