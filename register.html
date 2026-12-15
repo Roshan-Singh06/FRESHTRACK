@@ -35,7 +35,7 @@ document.getElementById("device-id").value=valid?id:"";
 const msg=(text,error=false)=>{const el=document.getElementById("form-message");el.textContent=text;el.classList.toggle("error",error);};
 async function api(user,method,payload){const token=await user.getIdToken();const response=await fetch("/.netlify/functions/customer-devices",{method,headers:{Authorization:"Bearer "+token,...(payload?{"Content-Type":"application/json"}:{})},body:payload?JSON.stringify(payload):undefined,cache:"no-store"});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||"Customer request failed.");return result;}
 onAuthStateChanged(auth,async user=>{
- if(!user||(!user.providerData.some(p=>p.providerId==="google.com")&&!user.emailVerified)){document.getElementById("login-required").hidden=false;return;}
+ if(!user||(!user.providerData.some(p=>p.providerId==="google.com")&&!user.emailVerified)){location.replace("/login");return;}
  if(!valid){document.getElementById("login-required").hidden=false;document.getElementById("login-required").textContent="Invalid device ID. Reopen the registration link from the device QR code.";return;}
  document.getElementById("registration-form").hidden=false;
  try{
