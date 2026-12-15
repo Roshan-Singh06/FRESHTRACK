@@ -16,6 +16,11 @@
   to = "/admin.html"
   status = 200
 
+[[redirects]]
+  from = "/my-devices"
+  to = "/my-devices.html"
+  status = 200
+
 # QR scan entry point: show the choice page first.
 [[redirects]]
   from = "/device/*"
