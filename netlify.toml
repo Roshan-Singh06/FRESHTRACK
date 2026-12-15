@@ -10,6 +10,12 @@
   to = "/login.html"
   status = 200
 
+# Protected administrator workspace (role is verified by the backend).
+[[redirects]]
+  from = "/admin"
+  to = "/admin.html"
+  status = 200
+
 # QR scan entry point: show the choice page first.
 [[redirects]]
   from = "/device/*"
