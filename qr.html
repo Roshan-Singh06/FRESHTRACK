@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1724">
+  <title>FRESHTRACK | Device access</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-mark">F</span><span>FRESH<span class="brand-light">TRACK</span><small>SMART CRATE MONITORING</small></span></a>
+    <span class="demo-pill"><i></i> DEVICE ACCESS</span>
+  </header>
+  <main class="shell">
+    <section class="panel choice-panel">
+      <p class="eyebrow">FRESHTRACK DEVICE PORTAL</p>
+      <h1 id="device-heading">Access your monitor</h1>
+      <p class="muted" id="device-description">Choose whether to view monitoring information or start a device registration.</p>
+      <div class="choice-actions">
+        <a class="choice-card" id="view-link" href="#">
+          <span class="choice-icon">◉</span>
+          <h2>View device data</h2>
+          <p>Open temperature, humidity, status, graphs and available history. No passkey is required to view public monitoring data.</p>
+          <span class="choice-arrow">VIEW DATA →</span>
+        </a>
+        <a class="choice-card" id="register-link" href="#">
+          <span class="choice-icon">＋</span>
+          <h2>Register / update details</h2>
+          <p>Start registration using a FRESHTRACK-issued passkey. Sign-in and passkey verification will be required.</p>
+          <span class="choice-arrow">CONTINUE TO REGISTRATION →</span>
+        </a>
+      </div>
+      <div class="security-note"><strong>Access note:</strong> Viewing is read-only. Registration and changes to an existing product assignment require authorization. Passkeys are issued by the FRESHTRACK administrator.</div>
+    </section>
+    <footer><span>FRESHTRACK <span class="muted">· Device portal</span></span><span>One monitor · one permanent device identity</span></footer>
+  </main>
+  <script src="js/qr.js"></script>
+</body>
+</html>
