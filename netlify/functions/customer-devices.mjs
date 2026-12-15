@@ -76,7 +76,6 @@ export default async request => {
       return jsonResponse({ok:true,request:{requestId:created.key,...record}},201);
     }
 
-    const body = await request.json();
     if (!isAdmin(user)) {
       const action = clean(body.action,40);
       const deviceId = clean(body.deviceId,32).toUpperCase();
