@@ -37,14 +37,27 @@ export default async request => {
       const existing = await db.ref("deviceRegistry/"+deviceId).get();
       if (existing.exists()) return jsonResponse({ok:false,error:"This Device ID is already registered. Contact FRESHTRACK support."},409);
       const pending = await requestsRef.orderByChild("deviceId").equalTo(deviceId).get();
-      if (pending.exists() && Object.values(pending.val()).some(r=>r.status==="pending")) return jsonResponse({ok:false,error:"A registration request for this Device ID is already pending."},409);
+      if (pending.exists()) {
+        const existingPending = Object.entries(pending.val()).find(([, r]) => r.status === "pending");
+        if (existingPending) {
+          const [requestId, existingRequest] = existingPending;
+          if (existingRequest.ownerUid === user.uid) {
+            return jsonResponse({ok:true,alreadySubmitted:true,request:{requestId,...existingRequest}},200);
+          }
+          return jsonResponse({ok:false,error:"A registration request for this Device ID is already pending."},409);
+        }
+      }
       const record = {
         deviceId, containerId:clean(body.containerId,50), crateId:clean(body.crateId,50),
         shipmentId:clean(body.shipmentId,50), commodity:clean(body.commodity,60),
         ownerUid:user.uid, ownerEmail:user.email, status:"pending", createdAt:Date.now()
       };
       const created = await requestsRef.push(record);
-      await db.ref("auditLog").push({action:"CUSTOMER_DEVICE_REGISTRATION_REQUESTED",targetId:deviceId,actorUid:user.uid,actorEmail:user.email,timestamp:Date.now(),after:record});
+      try {
+        await db.ref("auditLog").push({action:"CUSTOMER_DEVICE_REGISTRATION_REQUESTED",targetId:deviceId,actorUid:user.uid,actorEmail:user.email,timestamp:Date.now(),after:record});
+      } catch (auditError) {
+        console.error("Registration audit log write failed:",auditError?.message||"unknown error");
+      }
       return jsonResponse({ok:true,request:{requestId:created.key,...record}},201);
     }
 
