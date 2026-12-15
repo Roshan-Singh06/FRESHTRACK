@@ -1,6 +1,24 @@
-const DEMO_DEVICES = Array.from({length:10},(_,i)=>({id:`CRATEX${String(i+1).padStart(3,"0")}`,crate:i===0?"Not assigned":`CRATE-${String(i+1).padStart(3,"0")}`,temp: i===0?null: +(3.2+((i*17)%65)/10).toFixed(1),humidity:i===0?null:Math.round(68+((i*13)%25)),source:i===0?"Awaiting ESP32":"SIMULATED",real:i===0}));
-function getReading(d){if(d.real)return d;const drift=(Math.random()-.5)*.35;return {...d,temp:+Math.max(1,Math.min(12,d.temp+drift)).toFixed(1),humidity:Math.max(45,Math.min(95,d.humidity+Math.round((Math.random()-.5)*2)))};}
-function statusOf(d){if(d.temp===null)return {label:"Awaiting data",cls:"warning"};if(d.temp<2||d.temp>8||d.humidity<60||d.humidity>90)return {label:"Check conditions",cls:"warning"};return {label:"Normal",cls:"normal"};}
-function render(){const rows=document.getElementById("device-rows");if(!rows)return;const data=DEMO_DEVICES.map(getReading);const q=(document.getElementById("device-search")?.value||"").toLowerCase();const filtered=data.filter(d=>d.id.toLowerCase().includes(q)||d.crate.toLowerCase().includes(q));rows.innerHTML=filtered.map(d=>{const s=statusOf(d);return `<tr><td><a class="device-id" href="/device/${d.id}">${d.id}</a></td><td>${d.crate}</td><td><span class="reading">${d.temp===null?"—":d.temp}</span><span class="unit">${d.temp===null?"":"°C"}</span></td><td><span class="reading">${d.humidity===null?"—":d.humidity}</span><span class="unit">${d.humidity===null?"":"%"}</span></td><td><span class="status ${s.cls}">${s.label}</span></td><td class="source">${d.source}</td><td><a class="view-link" href="/device/${d.id}">Open →</a></td></tr>`;}).join("")||'<tr><td colspan="7">No matching devices.</td></tr>';
-document.getElementById("total-count").textContent=10;document.getElementById("normal-count").textContent=data.filter(d=>statusOf(d).cls==="normal").length;document.getElementById("attention-count").textContent=data.filter(d=>statusOf(d).cls==="warning").length;document.getElementById("offline-count").textContent=0;document.getElementById("last-updated").textContent=new Date().toLocaleTimeString();}
-document.getElementById("device-search")?.addEventListener("input",render);render();setInterval(render,5000);
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+const config={apiKey:"AIzaSyAk0hUEUjtkIoTCGYEcff2X7jqqU2YsaWQ",authDomain:"freshtrack-9b6e9.firebaseapp.com",databaseURL:"https://freshtrack-9b6e9-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"freshtrack-9b6e9",storageBucket:"freshtrack-9b6e9.firebasestorage.app",messagingSenderId:"531552013926",appId:"1:531552013926:web:b197028b3c3269fb5967a7"};
+const auth=getAuth(initializeApp(config));
+const rows=document.getElementById("device-rows");
+const esc=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let fleet=[];
+function statusOf(d){if(d.temperature==null||d.humidity==null)return {label:"Awaiting data",cls:"warning"};if(d.temperature<2||d.temperature>8||d.humidity<60||d.humidity>90)return {label:"Check conditions",cls:"warning"};return {label:"Normal",cls:"normal"};}
+function render(){
+ const q=(document.getElementById("device-search")?.value||"").toLowerCase();
+ const list=fleet.filter(d=>d.deviceId.toLowerCase().includes(q)||(d.crateId||"").toLowerCase().includes(q)||(d.commodity||"").toLowerCase().includes(q));
+ rows.innerHTML=list.map(d=>{const s=statusOf(d);return `<tr><td><a class="device-id" href="/device/${encodeURIComponent(d.deviceId)}">${esc(d.deviceId)}</a></td><td>${esc(d.crateId||"Not assigned")}</td><td><span class="reading">${d.temperature==null?"—":esc(d.temperature)}</span><span class="unit">${d.temperature==null?"":"°C"}</span></td><td><span class="reading">${d.humidity==null?"—":esc(d.humidity)}</span><span class="unit">${d.humidity==null?"":"%"}</span></td><td><span class="status ${s.cls}">${s.label}</span></td><td class="source">${esc(d.source)}</td><td><a class="view-link" href="/device/${encodeURIComponent(d.deviceId)}">Open →</a></td></tr>`;}).join("")||'<tr><td colspan="7">No registered devices found.</td></tr>';
+ document.getElementById("total-count").textContent=fleet.length;
+ document.getElementById("normal-count").textContent=fleet.filter(d=>statusOf(d).cls==="normal").length;
+ document.getElementById("attention-count").textContent=fleet.filter(d=>statusOf(d).cls==="warning").length;
+ document.getElementById("offline-count").textContent=fleet.filter(d=>!d.lastSeen).length;
+ document.getElementById("last-updated").textContent=new Date().toLocaleTimeString();
+}
+async function refresh(user){
+ try{const token=await user.getIdToken();const response=await fetch("/.netlify/functions/fleet",{headers:{Authorization:"Bearer "+token},cache:"no-store"});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||"Fleet unavailable");fleet=result.devices||[];render();}
+ catch(e){console.error(e);rows.innerHTML='<tr><td colspan="7">Unable to load registered devices. Please refresh after checking the connection.</td></tr>';}
+}
+document.getElementById("device-search")?.addEventListener("input",render);
+onAuthStateChanged(auth,user=>{if(!user){location.replace("/login");return;}refresh(user);setInterval(()=>refresh(user),30000);});
