@@ -1,8 +1,10 @@
 import { getDatabase } from "firebase-admin/database";
+import { createHash } from "node:crypto";
 import { getFirebaseAdminApp, jsonResponse, verifyRequestUser } from "./utils/firebase-admin.mjs";
 
 const ADMIN_EMAIL = "roshandei06@gmail.com";
 const clean = (v, n = 80) => typeof v === "string" ? v.trim().slice(0, n) : "";
+const passwordHash = value => createHash("sha256").update(value).digest("hex");
 const isAdmin = u => u?.email?.toLowerCase() === ADMIN_EMAIL && u.email_verified === true;
 
 export default async request => {
@@ -21,17 +23,16 @@ export default async request => {
 
     if (request.method === "GET") {
       if (isAdmin(user)) {
-        const snap = await requestsRef.get();
+        const [snap, passwordSnap] = await Promise.all([requestsRef.get(), db.ref("passwordChangeRequests").get()]);
         const requests = snap.exists() ? Object.entries(snap.val()).map(([requestId, value]) => ({requestId,...value})) : [];
+        const passwordRequests = passwordSnap.exists() ? Object.entries(passwordSnap.val()).map(([requestId,value])=>({requestId,...value})) : [];
         requests.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
-        return jsonResponse({ok:true,requests});
+        passwordRequests.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+        return jsonResponse({ok:true,requests,passwordRequests});
       }
-      const [reqSnap, deviceSnap] = await Promise.all([
-        requestsRef.orderByChild("ownerUid").equalTo(user.uid).get(),
-        db.ref("deviceRegistry").orderByChild("ownerUid").equalTo(user.uid).get()
-      ]);
-      const requests = reqSnap.exists() ? Object.entries(reqSnap.val()).map(([requestId,value])=>({requestId,...value})) : [];
-      const devices = deviceSnap.exists() ? Object.values(deviceSnap.val()) : [];
+      const [reqSnap, deviceSnap] = await Promise.all([requestsRef.get(), db.ref("deviceRegistry").get()]);
+      const requests = reqSnap.exists() ? Object.entries(reqSnap.val()).filter(([,v])=>v.ownerUid===user.uid).map(([requestId,value])=>({requestId,...value})) : [];
+      const devices = deviceSnap.exists() ? Object.entries(deviceSnap.val()).filter(([,v])=>v.ownerUid===user.uid).map(([deviceId,value])=>({deviceId,...value})) : [];
       return jsonResponse({ok:true,requests,devices});
     }
 
@@ -75,9 +76,49 @@ export default async request => {
       return jsonResponse({ok:true,request:{requestId:created.key,...record}},201);
     }
 
-    if (!isAdmin(user)) return jsonResponse({ok:false,error:"Administrator access required."},403);
+    const body = await request.json();
+    if (!isAdmin(user)) {
+      const action = clean(body.action,40);
+      const deviceId = clean(body.deviceId,32).toUpperCase();
+      if (action === "updateDetails") {
+        const ref = db.ref("deviceRegistry/"+deviceId);
+        const snap = await ref.get();
+        if (!snap.exists() || snap.val().ownerUid !== user.uid) return jsonResponse({ok:false,error:"This crate is not assigned to your account."},403);
+        const before = snap.val();
+        const updates = {containerId:clean(body.containerId,50),crateId:clean(body.crateId,50),shipmentId:clean(body.shipmentId,50),commodity:clean(body.commodity,60),updatedAt:Date.now(),updatedBy:user.uid};
+        await ref.update(updates);
+        await db.ref("auditLog").push({action:"CUSTOMER_UPDATED_CRATE_DETAILS",targetId:deviceId,actorUid:user.uid,actorEmail:user.email,timestamp:Date.now(),before,after:{...before,...updates}});
+        return jsonResponse({ok:true,device:{deviceId,...before,...updates}});
+      }
+      if (action === "requestPasswordChange") {
+        const newPassword = clean(body.newPassword,100);
+        if (newPassword.length < 6) return jsonResponse({ok:false,error:"Choose a password with at least 6 characters."},400);
+        const ref = db.ref("deviceRegistry/"+deviceId);
+        const snap = await ref.get();
+        if (!snap.exists() || snap.val().ownerUid !== user.uid) return jsonResponse({ok:false,error:"This crate is not assigned to your account."},403);
+        const queue = db.ref("passwordChangeRequests");
+        const all = await queue.get();
+        const duplicate = all.exists() && Object.values(all.val()).some(x=>x.deviceId===deviceId && x.ownerUid===user.uid && x.status==="pending");
+        if (duplicate) return jsonResponse({ok:false,error:"A password-change request for this crate is already pending."},409);
+        const record={deviceId,ownerUid:user.uid,ownerEmail:user.email,newPasswordHash:passwordHash(newPassword),status:"pending",createdAt:Date.now()};
+        const created=await queue.push(record);
+        await db.ref("auditLog").push({action:"CUSTOMER_REQUESTED_CRATE_PASSWORD_CHANGE",targetId:deviceId,actorUid:user.uid,actorEmail:user.email,timestamp:Date.now()});
+        return jsonResponse({ok:true,requestId:created.key,status:"pending"},201);
+      }
+      return jsonResponse({ok:false,error:"Administrator access required for this action."},403);
+    }
     const requestId = clean(body.requestId,120);
-    const action = clean(body.action,20);
+    const action = clean(body.action,40);
+    if (action === "approvePasswordChange" || action === "rejectPasswordChange") {
+      const ref=db.ref("passwordChangeRequests/"+requestId);
+      const snap=await ref.get();
+      if(!snap.exists() || snap.val().status!=="pending") return jsonResponse({ok:false,error:"Pending password-change request not found."},404);
+      const record=snap.val();
+      if(action==="approvePasswordChange") await db.ref("deviceRegistry/"+record.deviceId).update({passwordHash:record.newPasswordHash,passwordUpdatedAt:Date.now(),passwordUpdatedBy:user.email});
+      await ref.update({status:action==="approvePasswordChange"?"approved":"rejected",reviewedAt:Date.now(),reviewedBy:user.email,newPasswordHash:null});
+      await db.ref("auditLog").push({action:action==="approvePasswordChange"?"CRATE_PASSWORD_CHANGE_APPROVED":"CRATE_PASSWORD_CHANGE_REJECTED",targetId:record.deviceId,actorUid:user.uid,actorEmail:user.email,timestamp:Date.now(),requestId});
+      return jsonResponse({ok:true,status:action==="approvePasswordChange"?"approved":"rejected"});
+    }
     if (!requestId || !["approve","reject"].includes(action)) return jsonResponse({ok:false,error:"Invalid approval request."},400);
     const ref = requestsRef.child(requestId);
     const snap = await ref.get();
