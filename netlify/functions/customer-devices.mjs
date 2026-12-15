@@ -42,38 +42,34 @@ export default async request => {
       const deviceId = clean(body.deviceId,32).toUpperCase();
       if (!/^[A-Z0-9_-]{3,32}$/.test(deviceId)) return jsonResponse({ok:false,error:"Enter a valid Device ID (3–32 letters, numbers, _ or -)."},400);
       stage = "check_device_id";
-      const existing = await db.ref("deviceRegistry/"+deviceId).get();
-      if (existing.exists()) return jsonResponse({ok:false,error:"This Device ID is already registered. Contact FRESHTRACK support."},409);
-      stage = "check_pending_request";
-      // Read the request collection and filter in code. This avoids requiring a
-      // Realtime Database .indexOn rule for deviceId while database rules remain locked.
+      const deviceRef = db.ref("deviceRegistry/"+deviceId);
+      const existing = await deviceRef.get();
+      if (existing.exists()) {
+        if (existing.val().ownerUid === user.uid) return jsonResponse({ok:false,error:"This crate is already assigned to your account. Use Update crate details instead."},409);
+        return jsonResponse({ok:false,error:"This Device ID is already registered. Contact FRESHTRACK support."},409);
+      }
       const allRequests = await requestsRef.get();
       if (allRequests.exists()) {
-        const existingPending = Object.entries(allRequests.val()).find(([, r]) =>
-          r.deviceId === deviceId && r.status === "pending"
-        );
-        if (existingPending) {
-          const [requestId, existingRequest] = existingPending;
-          if (existingRequest.ownerUid === user.uid) {
-            return jsonResponse({ok:true,alreadySubmitted:true,request:{requestId,...existingRequest}},200);
-          }
-          return jsonResponse({ok:false,error:"A registration request for this Device ID is already pending."},409);
-        }
+        const pending = Object.entries(allRequests.val()).find(([,r])=>r.deviceId===deviceId && r.status==="pending");
+        if (pending && pending[1].ownerUid !== user.uid) return jsonResponse({ok:false,error:"This Device ID already has a pending registration."},409);
       }
-      const record = {
-        deviceId, containerId:clean(body.containerId,50), crateId:clean(body.crateId,50),
-        shipmentId:clean(body.shipmentId,50), commodity:clean(body.commodity,60),
-        ownerUid:user.uid, ownerEmail:user.email, status:"pending", createdAt:Date.now()
+      const now=Date.now();
+      const record={
+        deviceId,type:"real",status:"active",
+        containerId:clean(body.containerId,50),crateId:clean(body.crateId,50),
+        shipmentId:clean(body.shipmentId,50),commodity:clean(body.commodity,60),
+        ownerUid:user.uid,ownerEmail:user.email,registrationSource:"customer-self-service",
+        registeredAt:now,createdAt:now,updatedAt:now
       };
-      stage = "save_registration_request";
-      const created = await requestsRef.push(record);
+      stage="activate_customer_device";
+      const result=await deviceRef.transaction(current=>current?undefined:record);
+      if(!result.committed) return jsonResponse({ok:false,error:"This Device ID was registered by another account. Contact FRESHTRACK support."},409);
       try {
-        stage = "write_audit_log";
-        await db.ref("auditLog").push({action:"CUSTOMER_DEVICE_REGISTRATION_REQUESTED",targetId:deviceId,actorUid:user.uid,actorEmail:user.email,timestamp:Date.now(),after:record});
-      } catch (auditError) {
-        console.error("Registration audit log write failed:",auditError?.message||"unknown error");
+        await db.ref("auditLog").push({action:"CUSTOMER_DEVICE_SELF_REGISTERED",targetId:deviceId,actorUid:user.uid,actorEmail:user.email,timestamp:now,after:record});
+      } catch(auditError) {
+        console.error("Self-registration audit write failed:",auditError?.message||"unknown error");
       }
-      return jsonResponse({ok:true,request:{requestId:created.key,...record}},201);
+      return jsonResponse({ok:true,device:record,message:"Crate registered and activated. The initial crate password is CRT001."},201);
     }
 
     if (!isAdmin(user)) {
