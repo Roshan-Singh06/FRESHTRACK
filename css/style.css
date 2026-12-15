@@ -42,3 +42,11 @@
 .role-badge[data-role="admin"]{color:var(--mint);border-color:#397a65;background:#15352f}
 .role-badge[data-role="user"]{color:var(--cyan);border-color:#31566a;background:#142d3c}
 .role-badge[data-role="unknown"]{color:var(--amber);border-color:#66512c;background:#30291d}
+
+
+/* Administrator shortcut - shown only after backend role verification */
+.admin-control-link{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid #397a65;border-radius:6px;background:#15352f;color:var(--mint);text-decoration:none;font-size:10px;font-weight:800;white-space:nowrap;transition:background .2s,border-color .2s}
+.admin-control-link:hover{background:#1b493d;border-color:var(--mint)}
+.admin-control-link span{font-size:14px;line-height:1}
+.admin-control-link[hidden]{display:none}
+@media(max-width:760px){.admin-control-link{font-size:9px;padding:7px 8px}.role-badge{padding:6px 7px}.signout-button{padding:7px 8px}}
