@@ -44,6 +44,53 @@ async function api(method = "GET", payload) {
   if (!response.ok || !result.ok) throw new Error(result.error || "Registry request failed");
   return result;
 }
+async function registrationApi(method = "GET", payload) {
+  const token = await currentUser.getIdToken();
+  const response = await fetch("/.netlify/functions/registration", {
+    method,
+    headers: { Authorization: `Bearer ${token}`, ...(payload ? {"Content-Type":"application/json"} : {}) },
+    body: payload ? JSON.stringify(payload) : undefined,
+    cache: "no-store"
+  });
+  const result = await response.json();
+  if (!response.ok || !result.ok) throw new Error(result.error || "Passkey operation failed");
+  return result;
+}
+async function loadPasskeys() {
+  const body = document.getElementById("passkey-rows");
+  try {
+    const result = await registrationApi("GET");
+    const rows = result.passkeys || [];
+    const active = rows.filter(k => k.status === "unused").length;
+    const count = document.querySelector(".admin-grid .admin-stat:nth-child(4) strong");
+    if (count) count.textContent = String(active);
+    body.innerHTML = rows.length ? rows.map(k => `<tr>
+      <td>${escapeHtml(k.label || "—")}</td><td>${escapeHtml((k.status || "").toUpperCase())}</td>
+      <td>${k.createdAt ? new Date(k.createdAt).toLocaleString() : "—"}</td>
+      <td>${escapeHtml(k.usedByEmail || "—")}</td><td>${escapeHtml(k.deviceId || "—")}</td>
+    </tr>`).join("") : '<tr><td colspan="5">No passkeys generated yet.</td></tr>';
+  } catch (error) {
+    body.innerHTML = '<tr><td colspan="5">Could not load passkey records.</td></tr>';
+  }
+}
+document.getElementById("passkey-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const status = document.getElementById("passkey-message");
+  const output = document.getElementById("new-passkey");
+  status.textContent = "Generating…";
+  output.hidden = true;
+  try {
+    const result = await registrationApi("POST", {
+      action: "createPasskey",
+      label: document.getElementById("passkey-label").value.trim()
+    });
+    output.textContent = "NEW PASSKEY (copy it now; it will not be shown again): " + result.passkey;
+    output.hidden = false;
+    status.textContent = "Passkey generated.";
+    document.getElementById("passkey-label").value = "";
+    await loadPasskeys();
+  } catch (error) { status.textContent = error.message; }
+});
 function renderRows() {
   const tbody = document.getElementById("registry-rows");
   if (!devices.length) {
@@ -99,6 +146,7 @@ document.getElementById("device-form").addEventListener("submit", async event =>
     message(creating ? "Device registered successfully." : "Device assignment updated successfully.");
     resetForm();
     await loadDevices();
+    await loadPasskeys();
   } catch (error) { message(error.message, true); }
 });
 document.getElementById("cancel-edit").addEventListener("click", resetForm);
