@@ -41,9 +41,13 @@ export default async request => {
       const existing = await db.ref("deviceRegistry/"+deviceId).get();
       if (existing.exists()) return jsonResponse({ok:false,error:"This Device ID is already registered. Contact FRESHTRACK support."},409);
       stage = "check_pending_request";
-      const pending = await requestsRef.orderByChild("deviceId").equalTo(deviceId).get();
-      if (pending.exists()) {
-        const existingPending = Object.entries(pending.val()).find(([, r]) => r.status === "pending");
+      // Read the request collection and filter in code. This avoids requiring a
+      // Realtime Database .indexOn rule for deviceId while database rules remain locked.
+      const allRequests = await requestsRef.get();
+      if (allRequests.exists()) {
+        const existingPending = Object.entries(allRequests.val()).find(([, r]) =>
+          r.deviceId === deviceId && r.status === "pending"
+        );
         if (existingPending) {
           const [requestId, existingRequest] = existingPending;
           if (existingRequest.ownerUid === user.uid) {
