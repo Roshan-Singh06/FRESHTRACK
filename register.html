@@ -1,54 +1,67 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1724"><title>Register device | FRESHTRACK</title><link rel="stylesheet" href="/css/style.css">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1724"><title>Crate registration | FRESHTRACK</title><link rel="stylesheet" href="/css/style.css">
 <style>
-.register-wrap{max-width:760px;margin:42px auto}.register-card{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:26px}.register-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}.register-fields label{font-size:11px;color:var(--muted)}.register-fields input{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px;background:#0d1c2a;border:1px solid var(--line);border-radius:5px;color:var(--text)}.register-fields .wide{grid-column:1/-1}.register-submit{border:0;cursor:pointer}.register-note{font-size:11px;line-height:1.7;color:var(--muted);margin-top:16px}#form-message{font-size:12px;margin-top:14px;color:var(--mint)}#form-message.error{color:var(--red)}@media(max-width:600px){.register-fields{grid-template-columns:1fr}.register-fields .wide{grid-column:auto}}
+.register-wrap{max-width:760px;margin:42px auto}.register-card{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:26px}.register-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}.register-fields label{font-size:11px;color:var(--muted)}.register-fields input{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px;background:#0d1c2a;border:1px solid var(--line);border-radius:5px;color:var(--text)}.register-fields .wide{grid-column:1/-1}.register-submit{border:0;cursor:pointer}.register-note{font-size:11px;line-height:1.7;color:var(--muted);margin-top:16px}#form-message,#password-message{font-size:12px;margin-top:14px;color:var(--mint)}#form-message.error,#password-message.error{color:var(--red)}.subsection{border-top:1px solid var(--line);margin-top:25px;padding-top:20px}.subsection h2{font-size:16px}@media(max-width:600px){.register-fields{grid-template-columns:1fr}.register-fields .wide{grid-column:auto}}
 </style></head>
-<body>
-<header class="topbar"><a class="brand" href="/"><span class="brand-mark">F</span><span>FRESH<span class="brand-light">TRACK</span><small>SECURE DEVICE REGISTRATION</small></span></a></header>
+<body><header class="topbar"><a class="brand" href="/"><span class="brand-mark">F</span><span>FRESH<span class="brand-light">TRACK</span><small>CUSTOMER CRATE MANAGEMENT</small></span></a></header>
 <main class="shell register-wrap"><section class="register-card">
-<p class="eyebrow">CUSTOMER DEVICE ACTIVATION</p><h1 id="registration-heading">Register your FRESHTRACK monitor</h1>
-<p class="muted">Device ID: <strong id="device-label">—</strong></p><p class="muted">Submit the crate details below. Your registration will be reviewed by FRESHTRACK administration before activation.</p>
-<div id="login-required" class="security-note" hidden>You must sign in to register a device. <a href="/login">Sign in to FRESHTRACK</a>, then return to this QR registration link.</div>
+<p class="eyebrow">CUSTOMER CRATE MANAGEMENT</p><h1 id="page-title">Register / update crate details</h1>
+<p class="muted">Device ID: <strong id="device-label">—</strong></p>
+<p id="intro" class="muted">Sign in with the account that owns this crate. You can update its assignment details directly.</p>
+<div id="login-required" class="security-note" hidden>Your session is not signed in or verified. Please sign in first, then reopen this QR code.</div>
 <form id="registration-form" hidden>
 <div class="register-fields">
-
 <label>Device ID<input id="device-id" required maxlength="32" pattern="[A-Za-z0-9_-]{3,32}"></label>
 <label>Container ID<input id="container-id" maxlength="50" placeholder="CNT001"></label>
 <label>Crate ID<input id="crate-id" maxlength="50" placeholder="CRATE-001"></label>
 <label>Shipment ID<input id="shipment-id" maxlength="50" placeholder="SHIP-001"></label>
 <label class="wide">Commodity<input id="commodity" maxlength="60" placeholder="e.g. Mango"></label>
 </div>
-<button class="button primary register-submit" type="submit">Submit registration request</button><div id="form-message" role="status"></div>
+<button id="save-details" class="button primary register-submit" type="submit">Submit registration request</button><div id="form-message" role="status"></div>
 </form>
-<p class="register-note">Your registration request is linked to your account. After administrator approval, the active crate details will appear in your customer dashboard. Sensor activation does not mean the ESP32 is already transmitting.</p>
-</section><footer><span>FRESHTRACK · Device activation</span><span>Secure registration service</span></footer></main>
+<section id="password-section" class="subsection" hidden><h2>Request crate password change</h2><p class="muted">New crates start with password <strong>CRT001</strong>. To change it, submit a request. The administrator must approve the change.</p>
+<form id="password-form"><label style="display:block;color:var(--muted);font-size:11px;margin:14px 0">New password<input id="new-password" type="password" minlength="6" maxlength="100" required autocomplete="new-password" style="display:block;width:100%;margin-top:6px;padding:12px;background:#0d1c2a;border:1px solid var(--line);border-radius:5px;color:var(--text)"></label><button class="button primary register-submit" type="submit">Send password-change request</button><div id="password-message" role="status"></div></form>
+</section>
+<p class="register-note">Existing crate details are saved directly to your own device record. New device registrations still require initial administrator approval. Password-change requests are reviewed separately.</p>
+</section><footer><span>FRESHTRACK · Customer portal</span><span>Secure account-based updates</span></footer></main>
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 const config={apiKey:"AIzaSyAk0hUEUjtkIoTCGYEcff2X7jqqU2YsaWQ",authDomain:"freshtrack-9b6e9.firebaseapp.com",databaseURL:"https://freshtrack-9b6e9-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"freshtrack-9b6e9",storageBucket:"freshtrack-9b6e9.firebasestorage.app",messagingSenderId:"531552013926",appId:"1:531552013926:web:b197028b3c3269fb5967a7"};
-const auth=getAuth(initializeApp(config));
-const requested=(new URLSearchParams(location.search).get("id")||"").toUpperCase();
-const valid=/^[A-Z0-9_-]{3,32}$/.test(requested);
-document.getElementById("device-label").textContent=valid?requested:"Enter a device ID";
-if(valid)document.getElementById("device-id").value=requested;
-else document.getElementById("device-id").value="";
-onAuthStateChanged(auth,user=>{
- if(!user){document.getElementById("login-required").hidden=false;return;}
- const google=user.providerData.some(p=>p.providerId==="google.com");
- if(!google&&!user.emailVerified){document.getElementById("login-required").hidden=false;return;}
+const auth=getAuth(initializeApp(config)),id=(new URLSearchParams(location.search).get("id")||"").toUpperCase();
+const valid=/^[A-Z0-9_-]{3,32}$/.test(id);let activeDevice=false;
+document.getElementById("device-label").textContent=valid?id:"Enter a Device ID";
+document.getElementById("device-id").value=valid?id:"";
+const msg=(text,error=false)=>{const el=document.getElementById("form-message");el.textContent=text;el.classList.toggle("error",error);};
+async function api(user,method,payload){const token=await user.getIdToken();const response=await fetch("/.netlify/functions/customer-devices",{method,headers:{Authorization:"Bearer "+token,...(payload?{"Content-Type":"application/json"}:{})},body:payload?JSON.stringify(payload):undefined,cache:"no-store"});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||"Customer request failed.");return result;}
+onAuthStateChanged(auth,async user=>{
+ if(!user||(!user.providerData.some(p=>p.providerId==="google.com")&&!user.emailVerified)){document.getElementById("login-required").hidden=false;return;}
+ if(!valid){document.getElementById("login-required").hidden=false;document.getElementById("login-required").textContent="Invalid device ID. Reopen the registration link from the device QR code.";return;}
  document.getElementById("registration-form").hidden=false;
- document.getElementById("login-required").hidden=true;
-});
-document.getElementById("registration-form").addEventListener("submit",async e=>{
- e.preventDefault();const msg=document.getElementById("form-message");msg.classList.remove("error");msg.textContent="Submitting crate registration request…";
  try{
-  const user=auth.currentUser;if(!user)throw new Error("Please sign in again.");
-  const token=await user.getIdToken();
-  const response=await fetch("/.netlify/functions/customer-devices",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({action:"requestRegistration",deviceId:document.getElementById("device-id").value.trim().toUpperCase(),containerId:document.getElementById("container-id").value,crateId:document.getElementById("crate-id").value,shipmentId:document.getElementById("shipment-id").value,commodity:document.getElementById("commodity").value}),cache:"no-store"});
-  const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||"Request submission failed.");
-  document.getElementById("registration-form").hidden=true;
-  msg.textContent="Registration request for "+result.request.deviceId+" submitted. It will become active after administrator approval.";
-  msg.classList.remove("error");
- }catch(error){msg.textContent=error.message;msg.classList.add("error");}
+  const data=await api(user,"GET");
+  const found=(data.devices||[]).find(d=>d.deviceId===id);
+  if(found){
+   activeDevice=true;document.getElementById("page-title").textContent="Update crate details";
+   document.getElementById("intro").textContent="This device belongs to your account. Update the crate assignment fields below; changes are saved without administrator approval.";
+   for(const [field,key] of [["container-id","containerId"],["crate-id","crateId"],["shipment-id","shipmentId"],["commodity","commodity"]])document.getElementById(field).value=found[key]||"";
+   document.getElementById("save-details").textContent="Save crate details";
+   document.getElementById("password-section").hidden=false;
+  }else{
+   document.getElementById("intro").textContent="This device is not yet assigned to your account. Submit its details for initial administrator approval.";
+  }
+ }catch(error){msg(error.message,true);}
+ document.getElementById("registration-form").addEventListener("submit",async e=>{
+  e.preventDefault();msg(activeDevice?"Saving your crate details…":"Submitting registration request…");
+  try{const payload={deviceId:id,containerId:document.getElementById("container-id").value,crateId:document.getElementById("crate-id").value,shipmentId:document.getElementById("shipment-id").value,commodity:document.getElementById("commodity").value};
+   const result=activeDevice?await api(user,"PATCH",{...payload,action:"updateDetails"}):await api(user,"POST",{...payload,action:"requestRegistration"});
+   msg(activeDevice?"Your crate details have been updated.":"Registration request submitted. The administrator must approve the initial device registration.");
+  }catch(error){msg(error.message,true);}
+ });
+ document.getElementById("password-form").addEventListener("submit",async e=>{
+  e.preventDefault();const status=document.getElementById("password-message");status.classList.remove("error");status.textContent="Sending password-change request…";
+  try{await api(user,"PATCH",{action:"requestPasswordChange",deviceId:id,newPassword:document.getElementById("new-password").value});status.textContent="Password-change request sent for administrator approval.";document.getElementById("new-password").value="";}
+  catch(error){status.textContent=error.message;status.classList.add("error");}
+ });
 });
 </script></body></html>
