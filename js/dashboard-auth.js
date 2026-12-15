@@ -29,6 +29,8 @@ onAuthStateChanged(auth, async user => {
   }
 
   document.documentElement.classList.add("authenticated");
+  const isAdminEmail = (user.email || "").toLowerCase() === "roshandei06@gmail.com";
+  if (adminControlLink && isAdminEmail) adminControlLink.hidden = false;
   const email = document.getElementById("account-email");
   if (email) email.textContent = user.email || "Account";
 
@@ -52,7 +54,7 @@ onAuthStateChanged(auth, async user => {
 
     roleBadge.textContent = result.role === "admin" ? "ADMIN" : "REGISTERED USER";
     roleBadge.dataset.role = result.role;
-    if (adminControlLink) adminControlLink.hidden = result.role !== "admin";
+    if (adminControlLink) adminControlLink.hidden = !isAdminEmail || result.role !== "admin";
     roleBadge.title = result.role === "admin"
       ? "Administrator access verified by FRESHTRACK backend"
       : "Account identity verified by FRESHTRACK backend";
@@ -60,7 +62,7 @@ onAuthStateChanged(auth, async user => {
     console.error("FRESHTRACK backend account check failed:", error);
     roleBadge.textContent = "ROLE UNVERIFIED";
     roleBadge.dataset.role = "unknown";
-    if (adminControlLink) adminControlLink.hidden = true;
+    if (adminControlLink) adminControlLink.hidden = !isAdminEmail;
     roleBadge.title = "Backend role verification is unavailable. Management actions remain disabled.";
   }
 });
