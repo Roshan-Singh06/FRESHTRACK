@@ -32,12 +32,12 @@
 <div class="admin-head"><div><p class="eyebrow">SYSTEM MANAGEMENT</p><h1>Admin Control Panel</h1><p class="muted">Manage devices, registration credentials and user requests.</p></div><span class="admin-tag">ADMIN ACCESS VERIFIED</span></div>
 <section class="admin-grid">
 <article class="admin-stat"><small>DEVICE SLOTS</small><strong>10</strong><p>1 real-device slot · 9 demo slots</p></article>
-<article class="admin-stat"><small>REGISTERED DEVICES</small><strong>—</strong><p>Live registry will be connected next</p></article>
-<article class="admin-stat"><small>PENDING REQUESTS</small><strong>—</strong><p>Approval queue not connected yet</p></article>
-<article class="admin-stat"><small>ACTIVE PASSKEYS</small><strong>—</strong><p>Secure credential service pending</p></article>
+<article class="admin-stat"><small>REGISTERED DEVICES</small><strong id="admin-device-count">0</strong><p>Live Firebase device registry</p></article>
+<article class="admin-stat"><small>PENDING PASSWORD REQUESTS</small><strong id="admin-pending-count">0</strong><p>Customer password approvals</p></article>
+<article class="admin-stat"><small>ACTIVE PASSKEYS</small><strong id="admin-passkey-count">0</strong><p>Unused legacy passkeys</p></article>
 </section>
 <section class="admin-section" id="registry">
-<h2>Device Registry</h2><p>Register permanent monitor identities and assign their current container, crate and shipment. Only the verified administrator can create or update records.</p>
+<h2>Device Registry</h2><p>All active customer self-registrations and administrator-created monitor identities appear here automatically. The registry refreshes every 30 seconds.</p>
 <form id="device-form" class="registry-form">
 <input id="registry-mode" type="hidden" value="create">
 <div class="registry-fields">
@@ -56,7 +56,7 @@
 
 <section class="admin-section" id="password-requests"><h2>Crate password-change requests</h2><p>Customers can request a new password for their own crate. Approving applies the new password; the submitted password itself is never displayed to administrators.</p><div class="registry-table-wrap"><table><thead><tr><th>DEVICE ID</th><th>CUSTOMER</th><th>REQUESTED</th><th>STATUS / ACTION</th></tr></thead><tbody id="password-request-rows"><tr><td colspan="4">Loading password requests…</td></tr></tbody></table></div></section>
 <section class="admin-section" id="passkey-manager">
-<h2>Registration Passkey Manager</h2><p>Generate a cryptographically random, single-use passkey. Copy it and provide it to the customer securely. The raw passkey is shown only once.</p>
+<h2>Legacy Registration Passkey Manager</h2><p>Retained for older registrations only. New customer crate registrations activate automatically and do not require a passkey.</p>
 <form id="passkey-form" class="registry-form"><div class="registry-fields"><label>Passkey label / customer reference <input id="passkey-label" maxlength="60" placeholder="Customer or project reference"></label></div><div class="registry-actions"><button class="button primary" type="submit">Generate single-use passkey</button><span id="passkey-message" role="status"></span></div></form>
 <div id="new-passkey" class="admin-alert" hidden></div>
 <div class="registry-table-wrap"><table><thead><tr><th>LABEL</th><th>STATUS</th><th>CREATED</th><th>USED BY</th><th>DEVICE</th></tr></thead><tbody id="passkey-rows"><tr><td colspan="5">Loading passkeys…</td></tr></tbody></table></div>
