@@ -20,7 +20,7 @@ export default async request => {
       const snap = await database.ref("registrationPasskeys").get();
       const keys = snap.exists() ? Object.values(snap.val()).map(k => ({
         label:k.label, status:k.status, createdAt:k.createdAt, createdByEmail:k.createdByEmail,
-        usedAt:k.usedAt || null, usedByEmail:k.usedByEmail || null
+        usedAt:k.usedAt || null, usedByEmail:k.usedByEmail || null, deviceId:k.deviceId || null
       })) : [];
       keys.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
       return jsonResponse({ok:true,passkeys:keys});
