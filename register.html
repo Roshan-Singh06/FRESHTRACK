@@ -22,7 +22,7 @@
 <section id="password-section" class="subsection" hidden><h2>Request crate password change</h2><p class="muted">New crates start with password <strong>CRT001</strong>. To change it, submit a request. The administrator must approve the change.</p>
 <form id="password-form"><label style="display:block;color:var(--muted);font-size:11px;margin:14px 0">New password<input id="new-password" type="password" minlength="6" maxlength="100" required autocomplete="new-password" style="display:block;width:100%;margin-top:6px;padding:12px;background:#0d1c2a;border:1px solid var(--line);border-radius:5px;color:var(--text)"></label><button class="button primary register-submit" type="submit">Send password-change request</button><div id="password-message" role="status"></div></form>
 </section>
-<p class="register-note">Existing crate details are saved directly to your own device record. New device registrations still require initial administrator approval. Password-change requests are reviewed separately.</p>
+<p class="register-note">Existing crate details are saved directly to your own device record. New device registrations are activated directly for the signed-in customer. Only crate password changes require administrator approval.</p>
 </section><footer><span>FRESHTRACK · Customer portal</span><span>Secure account-based updates</span></footer></main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
@@ -48,14 +48,14 @@ onAuthStateChanged(auth,async user=>{
    document.getElementById("save-details").textContent="Save crate details";
    document.getElementById("password-section").hidden=false;
   }else{
-   document.getElementById("intro").textContent="This device is not yet assigned to your account. Submit its details for initial administrator approval.";
+   document.getElementById("intro").textContent="This device is not yet assigned to your account. Submit its details to register and activate it under your account.";
   }
  }catch(error){msg(error.message,true);}
  document.getElementById("registration-form").addEventListener("submit",async e=>{
   e.preventDefault();msg(activeDevice?"Saving your crate details…":"Submitting registration request…");
   try{const deviceId=document.getElementById("device-id").value.trim().toUpperCase();if(!/^[A-Z0-9_-]{3,32}$/.test(deviceId)){msg("Enter a valid Device ID (3–32 letters, numbers, _ or -).",true);return;}const payload={deviceId,containerId:document.getElementById("container-id").value,crateId:document.getElementById("crate-id").value,shipmentId:document.getElementById("shipment-id").value,commodity:document.getElementById("commodity").value};
    const result=activeDevice?await api(user,"PATCH",{...payload,action:"updateDetails"}):await api(user,"POST",{...payload,action:"requestRegistration"});
-   msg(activeDevice?"Your crate details have been updated.":"Registration request submitted. The administrator must approve the initial device registration.");
+   msg(activeDevice?"Your crate details have been updated.":"Your crate has been registered and activated. Its initial password is CRT001.");
   }catch(error){msg(error.message,true);}
  });
  document.getElementById("password-form").addEventListener("submit",async e=>{
