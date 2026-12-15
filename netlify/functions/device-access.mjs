@@ -18,7 +18,7 @@ export default async request => {
     const db = getDatabase(getFirebaseAdminApp());
     const deviceSnap = await db.ref("deviceRegistry/"+deviceId).get();
     if (!deviceSnap.exists()) {
-      const match = deviceId.match(/^CRATEX(\\d{3})$/);
+      const match = deviceId.match(/^CRATEX(\d{3})$/);
       const demoNumber = Number(match?.[1] || 0);
       if (demoNumber >= 2 && demoNumber <= 10 && password === DEFAULT_PASSWORD) {
         const now = Date.now();
