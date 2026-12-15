@@ -17,7 +17,21 @@ export default async request => {
     }
     const db = getDatabase(getFirebaseAdminApp());
     const deviceSnap = await db.ref("deviceRegistry/"+deviceId).get();
-    if (!deviceSnap.exists()) return jsonResponse({ok:false,error:"This device is not registered."},404);
+    if (!deviceSnap.exists()) {
+      const match = deviceId.match(/^CRATEX(\\d{3})$/);
+      const demoNumber = Number(match?.[1] || 0);
+      if (demoNumber >= 2 && demoNumber <= 10 && password === DEFAULT_PASSWORD) {
+        const now = Date.now();
+        const readings = [];
+        for (let i=59; i>=0; i--) {
+          const timestamp = now - i*60000;
+          const wave = Math.sin((new Date(timestamp).getMinutes()+demoNumber*7)/8);
+          readings.push({timestamp,temperature:Number((5.2+wave*1.1+((demoNumber%5)-2)*.18).toFixed(1)),humidity:Math.round(70+wave*5+((demoNumber%4)-1)*1.5)});
+        }
+        return jsonResponse({ok:true,device:{deviceId,type:"simulated",status:"active",containerId:"DEMO-CONTAINER",crateId:"CRATE-"+String(demoNumber).padStart(3,"0"),shipmentId:"DEMO-SHIPMENT",commodity:"Demo shipment"},readings});
+      }
+      return jsonResponse({ok:false,error:"This device is not registered."},404);
+    }
     const device = deviceSnap.val();
     if (device.status === "inactive") return jsonResponse({ok:false,error:"This device is inactive."},403);
     const storedHash = device.passwordHash ? Buffer.from(device.passwordHash,"hex") : hash(DEFAULT_PASSWORD);
