@@ -29,7 +29,7 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-
 import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 const config={apiKey:"AIzaSyAk0hUEUjtkIoTCGYEcff2X7jqqU2YsaWQ",authDomain:"freshtrack-9b6e9.firebaseapp.com",databaseURL:"https://freshtrack-9b6e9-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"freshtrack-9b6e9",storageBucket:"freshtrack-9b6e9.firebasestorage.app",messagingSenderId:"531552013926",appId:"1:531552013926:web:b197028b3c3269fb5967a7"};
 const auth=getAuth(initializeApp(config)),id=(new URLSearchParams(location.search).get("id")||"").toUpperCase();
-const valid=/^[A-Z0-9_-]{3,32}$/.test(id);let activeDevice=false;
+const valid=!id||/^[A-Z0-9_-]{3,32}$/.test(id);let activeDevice=false;
 document.getElementById("device-label").textContent=valid?id:"Enter a Device ID";
 document.getElementById("device-id").value=valid?id:"";
 const msg=(text,error=false)=>{const el=document.getElementById("form-message");el.textContent=text;el.classList.toggle("error",error);};
@@ -40,7 +40,7 @@ onAuthStateChanged(auth,async user=>{
  document.getElementById("registration-form").hidden=false;
  try{
   const data=await api(user,"GET");
-  const found=(data.devices||[]).find(d=>d.deviceId===id);
+  const found=id?(data.devices||[]).find(d=>d.deviceId===id):null;
   if(found){
    activeDevice=true;document.getElementById("page-title").textContent="Update crate details";
    document.getElementById("intro").textContent="This device belongs to your account. Update the crate assignment fields below; changes are saved without administrator approval.";
@@ -53,7 +53,7 @@ onAuthStateChanged(auth,async user=>{
  }catch(error){msg(error.message,true);}
  document.getElementById("registration-form").addEventListener("submit",async e=>{
   e.preventDefault();msg(activeDevice?"Saving your crate details…":"Submitting registration request…");
-  try{const payload={deviceId:id,containerId:document.getElementById("container-id").value,crateId:document.getElementById("crate-id").value,shipmentId:document.getElementById("shipment-id").value,commodity:document.getElementById("commodity").value};
+  try{const deviceId=document.getElementById("device-id").value.trim().toUpperCase();if(!/^[A-Z0-9_-]{3,32}$/.test(deviceId)){msg("Enter a valid Device ID (3–32 letters, numbers, _ or -).",true);return;}const payload={deviceId,containerId:document.getElementById("container-id").value,crateId:document.getElementById("crate-id").value,shipmentId:document.getElementById("shipment-id").value,commodity:document.getElementById("commodity").value};
    const result=activeDevice?await api(user,"PATCH",{...payload,action:"updateDetails"}):await api(user,"POST",{...payload,action:"requestRegistration"});
    msg(activeDevice?"Your crate details have been updated.":"Registration request submitted. The administrator must approve the initial device registration.");
   }catch(error){msg(error.message,true);}
