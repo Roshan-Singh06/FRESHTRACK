@@ -133,6 +133,9 @@ async function loadCustomerRequests() {
       <td>${r.createdAt ? new Date(r.createdAt).toLocaleString() : "—"}</td>
       <td>${escapeHtml((r.status || "").toUpperCase())}${r.status === "pending" ? ` <button class="registry-edit" data-approve="${escapeHtml(r.requestId)}">Approve</button><button class="registry-deactivate" data-reject="${escapeHtml(r.requestId)}">Reject</button>` : ""}</td>
     </tr>`).join("") : '<tr><td colspan="8">No customer registration requests.</td></tr>';
+    const passwordBody=document.getElementById("password-request-rows");
+    const passwordRows=result.passwordRequests||[];
+    if(passwordBody) passwordBody.innerHTML=passwordRows.length?passwordRows.map(r=>`<tr><td>${escapeHtml(r.deviceId)}</td><td>${escapeHtml(r.ownerEmail)}</td><td>${r.createdAt?new Date(r.createdAt).toLocaleString():"—"}</td><td>${escapeHtml((r.status||"").toUpperCase())}${r.status==="pending"?` <button class="registry-edit" data-password-approve="${escapeHtml(r.requestId)}">Approve</button><button class="registry-deactivate" data-password-reject="${escapeHtml(r.requestId)}">Reject</button>`:""}</td></tr>`).join(""):'<tr><td colspan="4">No password-change requests.</td></tr>';
   } catch (error) { body.innerHTML = `<tr><td colspan="8">${escapeHtml(error.message)}</td></tr>`; }
 }
 document.getElementById("customer-request-rows")?.addEventListener("click", async event => {
@@ -142,6 +145,14 @@ document.getElementById("customer-request-rows")?.addEventListener("click", asyn
   if (!confirm(`${action === "approve" ? "Approve and activate" : "Reject"} this customer registration request?`)) return;
   try { await customerRequestsApi("PATCH", { requestId, action }); await loadCustomerRequests(); await loadDevices(); }
   catch (error) { alert(error.message); }
+});
+document.getElementById("password-request-rows")?.addEventListener("click",async event=>{
+ const requestId=event.target.dataset.passwordApprove||event.target.dataset.passwordReject;
+ if(!requestId)return;
+ const action=event.target.dataset.passwordApprove?"approvePasswordChange":"rejectPasswordChange";
+ if(!confirm(action==="approvePasswordChange"?"Approve this crate password change?":"Reject this crate password change?"))return;
+ try{await customerRequestsApi("PATCH",{requestId,action});await loadCustomerRequests();alert("Password request "+(action==="approvePasswordChange"?"approved.":"rejected."));}
+ catch(error){alert(error.message);}
 });
 
 async function loadDevices() {
