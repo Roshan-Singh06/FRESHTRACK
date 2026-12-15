@@ -94,13 +94,14 @@ document.getElementById("passkey-form").addEventListener("submit", async event =
 function renderRows() {
   const tbody = document.getElementById("registry-rows");
   if (!devices.length) {
-    tbody.innerHTML = '<tr><td colspan="8">No registered devices yet. Add CRATEX001 to begin.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10">No registered devices yet. Add CRATEX001 to begin.</td></tr>';
   } else {
     tbody.innerHTML = devices.map(d => `<tr>
       <td><strong class="device-id">${escapeHtml(d.deviceId)}</strong></td>
       <td>${escapeHtml((d.type || "").toUpperCase())}</td>
       <td>${escapeHtml(d.containerId || "—")}</td><td>${escapeHtml(d.crateId || "—")}</td>
       <td>${escapeHtml(d.shipmentId || "—")}</td><td>${escapeHtml(d.commodity || "—")}</td>
+      <td>${escapeHtml(d.ownerEmail || (d.createdBy ? "Administrator-created" : "—"))}</td><td>${d.registeredAt || d.createdAt ? new Date(d.registeredAt || d.createdAt).toLocaleDateString() : "—"}</td>
       <td><span class="registry-state ${d.status === "inactive" ? "inactive" : ""}">${escapeHtml((d.status || "active").toUpperCase())}</span></td>
       <td><button class="registry-edit" data-edit="${escapeHtml(d.deviceId)}">Edit</button>${d.status === "active" ? `<button class="registry-deactivate" data-deactivate="${escapeHtml(d.deviceId)}">Deactivate</button>` : ""}</td>
     </tr>`).join("");
@@ -115,7 +116,7 @@ async function loadDevices() {
     renderRows();
   } catch (error) {
     document.getElementById("registry-rows").innerHTML =
-      '<tr><td colspan="8">Could not load device registry. Refresh and try again.</td></tr>';
+      '<tr><td colspan="10">Could not load device registry. Refresh and try again.</td></tr>';
     message(error.message, true);
   }
 }
