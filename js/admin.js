@@ -183,6 +183,7 @@ document.getElementById("device-form").addEventListener("submit", async event =>
     resetForm();
     await loadDevices();
     await loadPasskeys();
+    await loadCustomerRequests();
   } catch (error) { message(error.message, true); }
 });
 document.getElementById("cancel-edit").addEventListener("click", resetForm);
