@@ -25,7 +25,7 @@ export default async request => {
       if (isAdmin(user)) {
         const [snap, passwordSnap] = await Promise.all([requestsRef.get(), db.ref("passwordChangeRequests").get()]);
         const requests = snap.exists() ? Object.entries(snap.val()).map(([requestId, value]) => ({requestId,...value})) : [];
-        const passwordRequests = passwordSnap.exists() ? Object.entries(passwordSnap.val()).map(([requestId,value])=>({requestId,...value})) : [];
+        const passwordRequests = passwordSnap.exists() ? Object.entries(passwordSnap.val()).map(([requestId,value])=>({requestId,deviceId:value.deviceId,ownerEmail:value.ownerEmail,status:value.status,createdAt:value.createdAt,reviewedAt:value.reviewedAt})) : [];
         requests.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
         passwordRequests.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
         return jsonResponse({ok:true,requests,passwordRequests});
