@@ -10,11 +10,11 @@ onAuthStateChanged(auth,async user=>{
  if(!google&&!user.emailVerified){await signOut(auth);location.replace("/login");return;}
  document.getElementById("customer-email").textContent=user.email||"Account";
  try{
-  const token=await user.getIdToken();
+  const token=await user.getIdToken(true);
   const response=await fetch("/.netlify/functions/customer-devices",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
   const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"Could not load your devices.");
   const devices=data.devices||[],requests=data.requests||[];
-  document.getElementById("active-rows").innerHTML=devices.length?devices.map(d=>`<tr><td>${esc(d.deviceId)}</td><td>${esc(d.containerId)}</td><td>${esc(d.crateId)}</td><td>${esc(d.shipmentId)}</td><td>${esc(d.commodity)}</td><td><span class="state approved">${esc((d.status||"active").toUpperCase())}</span></td></tr>`).join(""):'<tr><td colspan="6">No active crates have been assigned to your account yet.</td></tr>';
+  document.getElementById("active-rows").innerHTML=devices.length?devices.map(d=>`<tr><td>${esc(d.deviceId)}</td><td>${esc(d.containerId)}</td><td>${esc(d.crateId)}</td><td>${esc(d.shipmentId)}</td><td>${esc(d.commodity)}</td><td><span class="state approved">${esc((d.status||"active").toUpperCase())}</span></td><td><a href="/device/${encodeURIComponent(d.deviceId)}">View data</a> · <a href="/register/${encodeURIComponent(d.deviceId)}">Update</a></td></tr>`).join(""):'<tr><td colspan="7">No active crates have been assigned to your account yet.</td></tr>';
   document.getElementById("request-rows").innerHTML=requests.length?requests.map(r=>`<tr><td>${esc(r.deviceId)}</td><td>${esc(r.crateId)}</td><td>${esc(r.commodity)}</td><td>${r.createdAt?new Date(r.createdAt).toLocaleString():"—"}</td><td><span class="state ${r.status==="approved"?"approved":""}">${esc((r.status||"").toUpperCase())}</span></td></tr>`).join(""):'<tr><td colspan="5">No registration requests submitted.</td></tr>';
  }catch(error){document.getElementById("customer-message").textContent=error.message;}
 });
