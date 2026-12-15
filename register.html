@@ -42,7 +42,7 @@ onAuthStateChanged(auth,async user=>{
   const data=await api(user,"GET");
   const found=id?(data.devices||[]).find(d=>d.deviceId===id):null;
   if(found){
-   activeDevice=true;document.getElementById("page-title").textContent="Update crate details";
+   activeDevice=true;document.getElementById("device-id").readOnly=true;document.getElementById("page-title").textContent="Update crate details";
    document.getElementById("intro").textContent="This device belongs to your account. Update the crate assignment fields below; changes are saved without administrator approval.";
    for(const [field,key] of [["container-id","containerId"],["crate-id","crateId"],["shipment-id","shipmentId"],["commodity","commodity"]])document.getElementById(field).value=found[key]||"";
    document.getElementById("save-details").textContent="Save crate details";
