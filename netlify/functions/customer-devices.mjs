@@ -12,8 +12,11 @@ export default async request => {
     stage = "verify_user";
     const user = await verifyRequestUser(request);
     if (!user || !user.email || user.email_verified !== true) return jsonResponse({ok:false,error:"A verified signed-in account is required."},401);
-    stage = "connect_database";
-    const db = getDatabase(getFirebaseAdminApp());
+    stage = "initialize_admin_app";
+    const adminApp = getFirebaseAdminApp();
+    stage = "get_database_instance";
+    const db = getDatabase(adminApp);
+    stage = "create_database_reference";
     const requestsRef = db.ref("deviceRegistrationRequests");
 
     if (request.method === "GET") {
