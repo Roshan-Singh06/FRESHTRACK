@@ -13,6 +13,7 @@ const firebaseConfig = {
 
 const auth = getAuth(initializeApp(firebaseConfig));
 const roleBadge = document.getElementById("account-role");
+const adminControlLink = document.getElementById("admin-control-link");
 
 onAuthStateChanged(auth, async user => {
   if (!user) {
@@ -51,6 +52,7 @@ onAuthStateChanged(auth, async user => {
 
     roleBadge.textContent = result.role === "admin" ? "ADMIN" : "REGISTERED USER";
     roleBadge.dataset.role = result.role;
+    if (adminControlLink) adminControlLink.hidden = result.role !== "admin";
     roleBadge.title = result.role === "admin"
       ? "Administrator access verified by FRESHTRACK backend"
       : "Account identity verified by FRESHTRACK backend";
@@ -58,6 +60,7 @@ onAuthStateChanged(auth, async user => {
     console.error("FRESHTRACK backend account check failed:", error);
     roleBadge.textContent = "ROLE UNVERIFIED";
     roleBadge.dataset.role = "unknown";
+    if (adminControlLink) adminControlLink.hidden = true;
     roleBadge.title = "Backend role verification is unavailable. Management actions remain disabled.";
   }
 });
