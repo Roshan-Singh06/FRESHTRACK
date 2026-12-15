@@ -126,7 +126,7 @@ async function loadCustomerRequests() {
   try {
     const result = await customerRequestsApi("GET");
     const rows = result.requests || [];
-    body.innerHTML = rows.length ? rows.map(r => `<tr>
+    if(body) body.innerHTML = rows.length ? rows.map(r => `<tr>
       <td>${escapeHtml(r.deviceId)}</td><td>${escapeHtml(r.ownerEmail)}</td>
       <td>${escapeHtml(r.containerId || "—")}</td><td>${escapeHtml(r.crateId || "—")}</td>
       <td>${escapeHtml(r.shipmentId || "—")}</td><td>${escapeHtml(r.commodity || "—")}</td>
@@ -136,7 +136,7 @@ async function loadCustomerRequests() {
     const passwordBody=document.getElementById("password-request-rows");
     const passwordRows=result.passwordRequests||[];
     if(passwordBody) passwordBody.innerHTML=passwordRows.length?passwordRows.map(r=>`<tr><td>${escapeHtml(r.deviceId)}</td><td>${escapeHtml(r.ownerEmail)}</td><td>${r.createdAt?new Date(r.createdAt).toLocaleString():"—"}</td><td>${escapeHtml((r.status||"").toUpperCase())}${r.status==="pending"?` <button class="registry-edit" data-password-approve="${escapeHtml(r.requestId)}">Approve</button><button class="registry-deactivate" data-password-reject="${escapeHtml(r.requestId)}">Reject</button>`:""}</td></tr>`).join(""):'<tr><td colspan="4">No password-change requests.</td></tr>';
-  } catch (error) { body.innerHTML = `<tr><td colspan="8">${escapeHtml(error.message)}</td></tr>`; }
+  } catch (error) { if(body) body.innerHTML = `<tr><td colspan="8">${escapeHtml(error.message)}</td></tr>`; }
 }
 document.getElementById("customer-request-rows")?.addEventListener("click", async event => {
   const requestId = event.target.dataset.approve || event.target.dataset.reject;
