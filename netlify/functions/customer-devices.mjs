@@ -7,9 +7,12 @@ const isAdmin = u => u?.email?.toLowerCase() === ADMIN_EMAIL && u.email_verified
 
 export default async request => {
   if (!["GET", "POST", "PATCH"].includes(request.method)) return jsonResponse({ok:false,error:"Method not allowed"},405);
+  let stage = "request_start";
   try {
+    stage = "verify_user";
     const user = await verifyRequestUser(request);
     if (!user || !user.email || user.email_verified !== true) return jsonResponse({ok:false,error:"A verified signed-in account is required."},401);
+    stage = "connect_database";
     const db = getDatabase(getFirebaseAdminApp());
     const requestsRef = db.ref("deviceRegistrationRequests");
 
@@ -34,8 +37,10 @@ export default async request => {
       if (body.action !== "requestRegistration") return jsonResponse({ok:false,error:"Unknown action."},400);
       const deviceId = clean(body.deviceId,32).toUpperCase();
       if (!/^[A-Z0-9_-]{3,32}$/.test(deviceId)) return jsonResponse({ok:false,error:"Enter a valid Device ID (3–32 letters, numbers, _ or -)."},400);
+      stage = "check_device_id";
       const existing = await db.ref("deviceRegistry/"+deviceId).get();
       if (existing.exists()) return jsonResponse({ok:false,error:"This Device ID is already registered. Contact FRESHTRACK support."},409);
+      stage = "check_pending_request";
       const pending = await requestsRef.orderByChild("deviceId").equalTo(deviceId).get();
       if (pending.exists()) {
         const existingPending = Object.entries(pending.val()).find(([, r]) => r.status === "pending");
@@ -52,8 +57,10 @@ export default async request => {
         shipmentId:clean(body.shipmentId,50), commodity:clean(body.commodity,60),
         ownerUid:user.uid, ownerEmail:user.email, status:"pending", createdAt:Date.now()
       };
+      stage = "save_registration_request";
       const created = await requestsRef.push(record);
       try {
+        stage = "write_audit_log";
         await db.ref("auditLog").push({action:"CUSTOMER_DEVICE_REGISTRATION_REQUESTED",targetId:deviceId,actorUid:user.uid,actorEmail:user.email,timestamp:Date.now(),after:record});
       } catch (auditError) {
         console.error("Registration audit log write failed:",auditError?.message||"unknown error");
@@ -92,7 +99,7 @@ export default async request => {
     return jsonResponse({ok:true,status:action==="approve"?"approved":"rejected"});
   } catch(error) {
     if (error instanceof SyntaxError) return jsonResponse({ok:false,error:"Invalid JSON request."},400);
-    console.error("Customer device workflow failed:",error?.message||"unknown error");
-    return jsonResponse({ok:false,error:"Customer device service failed. Please try again later."},500);
+    console.error("Customer device workflow failed at",stage, error?.stack || error?.message || "unknown error");
+    return jsonResponse({ok:false,error:"Customer device service failed during "+stage+". Please share this exact stage with the project administrator."},500);
   }
 };
