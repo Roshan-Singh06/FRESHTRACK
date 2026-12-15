@@ -92,7 +92,6 @@ document.getElementById("passkey-form").addEventListener("submit", async event =
     document.getElementById("passkey-label").value = "";
     await loadPasskeys();
     await loadCustomerRequests();
-    setInterval(async () => { await loadDevices(); await loadCustomerRequests(); await loadPasskeys(); }, 30000);
   } catch (error) { status.textContent = error.message; }
 });
 function renderRows() {
@@ -202,6 +201,7 @@ document.getElementById("device-form").addEventListener("submit", async event =>
     await loadDevices();
     await loadPasskeys();
     await loadCustomerRequests();
+    setInterval(async () => { await loadDevices(); await loadCustomerRequests(); await loadPasskeys(); }, 30000);
   } catch (error) { message(error.message, true); }
 });
 document.getElementById("cancel-edit").addEventListener("click", resetForm);
