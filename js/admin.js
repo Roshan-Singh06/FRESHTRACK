@@ -64,6 +64,8 @@ async function loadPasskeys() {
     const active = rows.filter(k => k.status === "unused").length;
     const count = document.querySelector(".admin-grid .admin-stat:nth-child(4) strong");
     if (count) count.textContent = String(active);
+    const passkeyStat = document.getElementById("admin-passkey-count");
+    if (passkeyStat) passkeyStat.textContent = String(active);
     body.innerHTML = rows.length ? rows.map(k => `<tr>
       <td>${escapeHtml(k.label || "—")}</td><td>${escapeHtml((k.status || "").toUpperCase())}</td>
       <td>${k.createdAt ? new Date(k.createdAt).toLocaleString() : "—"}</td>
@@ -90,6 +92,7 @@ document.getElementById("passkey-form").addEventListener("submit", async event =
     document.getElementById("passkey-label").value = "";
     await loadPasskeys();
     await loadCustomerRequests();
+    setInterval(async () => { await loadDevices(); await loadCustomerRequests(); await loadPasskeys(); }, 30000);
   } catch (error) { status.textContent = error.message; }
 });
 function renderRows() {
@@ -109,6 +112,8 @@ function renderRows() {
   }
   const registered = document.querySelector(".admin-grid .admin-stat:nth-child(2) strong");
   if (registered) registered.textContent = String(devices.length);
+  const deviceStat = document.getElementById("admin-device-count");
+  if (deviceStat) deviceStat.textContent = String(devices.filter(d => d.status !== "inactive").length);
 }
 
 async function customerRequestsApi(method = "GET", payload) {
@@ -135,6 +140,8 @@ async function loadCustomerRequests() {
     </tr>`).join("") : '<tr><td colspan="8">No customer registration requests.</td></tr>';
     const passwordBody=document.getElementById("password-request-rows");
     const passwordRows=result.passwordRequests||[];
+    const pendingStat=document.getElementById("admin-pending-count");
+    if(pendingStat) pendingStat.textContent=String(passwordRows.filter(r=>r.status==="pending").length);
     if(passwordBody) passwordBody.innerHTML=passwordRows.length?passwordRows.map(r=>`<tr><td>${escapeHtml(r.deviceId)}</td><td>${escapeHtml(r.ownerEmail)}</td><td>${r.createdAt?new Date(r.createdAt).toLocaleString():"—"}</td><td>${escapeHtml((r.status||"").toUpperCase())}${r.status==="pending"?` <button class="registry-edit" data-password-approve="${escapeHtml(r.requestId)}">Approve</button><button class="registry-deactivate" data-password-reject="${escapeHtml(r.requestId)}">Reject</button>`:""}</td></tr>`).join(""):'<tr><td colspan="4">No password-change requests.</td></tr>';
   } catch (error) { if(body) body.innerHTML = `<tr><td colspan="8">${escapeHtml(error.message)}</td></tr>`; }
 }
