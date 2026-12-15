@@ -89,6 +89,7 @@ document.getElementById("passkey-form").addEventListener("submit", async event =
     status.textContent = "Passkey generated.";
     document.getElementById("passkey-label").value = "";
     await loadPasskeys();
+    await loadCustomerRequests();
   } catch (error) { status.textContent = error.message; }
 });
 function renderRows() {
@@ -109,6 +110,40 @@ function renderRows() {
   const registered = document.querySelector(".admin-grid .admin-stat:nth-child(2) strong");
   if (registered) registered.textContent = String(devices.length);
 }
+
+async function customerRequestsApi(method = "GET", payload) {
+  const token = await currentUser.getIdToken();
+  const response = await fetch("/.netlify/functions/customer-devices", {
+    method, headers: { Authorization: `Bearer ${token}`, ...(payload ? {"Content-Type":"application/json"} : {}) },
+    body: payload ? JSON.stringify(payload) : undefined, cache: "no-store"
+  });
+  const result = await response.json();
+  if (!response.ok || !result.ok) throw new Error(result.error || "Customer request operation failed");
+  return result;
+}
+async function loadCustomerRequests() {
+  const body = document.getElementById("customer-request-rows");
+  try {
+    const result = await customerRequestsApi("GET");
+    const rows = result.requests || [];
+    body.innerHTML = rows.length ? rows.map(r => `<tr>
+      <td>${escapeHtml(r.deviceId)}</td><td>${escapeHtml(r.ownerEmail)}</td>
+      <td>${escapeHtml(r.containerId || "—")}</td><td>${escapeHtml(r.crateId || "—")}</td>
+      <td>${escapeHtml(r.shipmentId || "—")}</td><td>${escapeHtml(r.commodity || "—")}</td>
+      <td>${r.createdAt ? new Date(r.createdAt).toLocaleString() : "—"}</td>
+      <td>${escapeHtml((r.status || "").toUpperCase())}${r.status === "pending" ? ` <button class="registry-edit" data-approve="${escapeHtml(r.requestId)}">Approve</button><button class="registry-deactivate" data-reject="${escapeHtml(r.requestId)}">Reject</button>` : ""}</td>
+    </tr>`).join("") : '<tr><td colspan="8">No customer registration requests.</td></tr>';
+  } catch (error) { body.innerHTML = `<tr><td colspan="8">${escapeHtml(error.message)}</td></tr>`; }
+}
+document.getElementById("customer-request-rows")?.addEventListener("click", async event => {
+  const requestId = event.target.dataset.approve || event.target.dataset.reject;
+  if (!requestId) return;
+  const action = event.target.dataset.approve ? "approve" : "reject";
+  if (!confirm(`${action === "approve" ? "Approve and activate" : "Reject"} this customer registration request?`)) return;
+  try { await customerRequestsApi("PATCH", { requestId, action }); await loadCustomerRequests(); await loadDevices(); }
+  catch (error) { alert(error.message); }
+});
+
 async function loadDevices() {
   try {
     const result = await api("GET");
