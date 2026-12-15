@@ -14,7 +14,7 @@ function render(){
  document.getElementById("total-count").textContent=fleet.length;
  document.getElementById("normal-count").textContent=fleet.filter(d=>statusOf(d).cls==="normal").length;
  document.getElementById("attention-count").textContent=fleet.filter(d=>statusOf(d).cls==="warning").length;
- document.getElementById("offline-count").textContent=fleet.filter(d=>!d.lastSeen).length;
+ document.getElementById("offline-count").textContent=fleet.filter(d=>d.type!=="simulated"&&!d.lastSeen).length;
  document.getElementById("last-updated").textContent=new Date().toLocaleTimeString();
 }
 async function refresh(user){
