@@ -35,3 +35,10 @@
 .auth-panel{max-width:510px;margin:55px auto;padding:30px}.auth-panel h1{font-size:34px;letter-spacing:-.05em;margin:0 0 8px}.auth-actions{margin:25px 0 18px}.auth-button{width:100%;border:0;cursor:pointer;font:800 12px Manrope;padding:14px}.auth-divider{text-align:center;border-top:1px solid var(--line);margin:24px 0 18px}.auth-divider span{position:relative;top:-9px;background:var(--panel);padding:0 12px;color:var(--muted);font:9px 'DM Mono',monospace}.auth-panel label{display:block;color:var(--muted);font-size:11px;margin:14px 0}.auth-panel input{display:block;width:100%;margin-top:7px;padding:12px;background:var(--panel2);border:1px solid var(--line);border-radius:5px;color:var(--text);font:12px Manrope}.auth-links{display:flex;justify-content:space-between;margin-top:15px}.auth-links button{background:none;border:0;color:var(--mint);font:11px Manrope;cursor:pointer}.auth-message{min-height:20px;color:var(--mint);font-size:11px;line-height:1.6}.auth-message.error{color:var(--red)}
 
 .account-controls{display:flex;align-items:center;gap:12px;margin-left:auto}.account-email{font:10px 'DM Mono',monospace;color:var(--muted);max-width:180px;overflow:hidden;text-overflow:ellipsis}.signout-button{background:transparent;border:1px solid var(--line);border-radius:5px;color:var(--text);padding:8px 10px;font:10px Manrope;cursor:pointer}@media(max-width:760px){.account-email{display:none}.account-controls{gap:7px}}
+
+
+/* Verified account role indicator */
+.role-badge{font:9px 'DM Mono',monospace;letter-spacing:.08em;color:var(--cyan);border:1px solid #31566a;border-radius:20px;padding:7px 9px;white-space:nowrap}
+.role-badge[data-role="admin"]{color:var(--mint);border-color:#397a65;background:#15352f}
+.role-badge[data-role="user"]{color:var(--cyan);border-color:#31566a;background:#142d3c}
+.role-badge[data-role="unknown"]{color:var(--amber);border-color:#66512c;background:#30291d}
