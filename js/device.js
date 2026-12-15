@@ -1,5 +1,7 @@
 const params=new URLSearchParams(location.search);
-const id=(params.get("id")||"").toUpperCase();
+// Support both Netlify query rewrites (?id=...) and direct /device/DEVICE_ID paths.
+const pathMatch=location.pathname.match(/^\\/device\\/([^/]+)\\/?$/i);
+const id=(params.get("id")|| (pathMatch?decodeURIComponent(pathMatch[1]):"")).trim().toUpperCase();
 const root=document.getElementById("device-content");
 let password="",device=null,readings=[],tempChart=null,humidityChart=null,refreshTimer=null;
 const stamp=t=>new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
