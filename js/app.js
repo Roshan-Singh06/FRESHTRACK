@@ -4,6 +4,7 @@ const config={apiKey:"AIzaSyAk0hUEUjtkIoTCGYEcff2X7jqqU2YsaWQ",authDomain:"fresh
 const auth=getAuth(initializeApp(config));
 const rows=document.getElementById("device-rows");
 const esc=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const DEMO_DEVICES=Array.from({length:9},(_,i)=>({deviceId:'CRATEX'+String(i+2).padStart(3,'0'),type:'simulated',status:'active',crateId:'CRATE-'+String(i+2).padStart(3,'0'),containerId:'DEMO-CONTAINER',commodity:'Demo shipment',temperature:+(4.1+(i%5)*.45).toFixed(1),humidity:68+(i%7),source:'SIMULATED DEMO'}));
 let fleet=[];
 function statusOf(d){if(d.temperature==null||d.humidity==null)return {label:"Awaiting data",cls:"warning"};if(d.temperature<2||d.temperature>8||d.humidity<60||d.humidity>90)return {label:"Check conditions",cls:"warning"};return {label:"Normal",cls:"normal"};}
 function render(){
@@ -17,7 +18,7 @@ function render(){
  document.getElementById("last-updated").textContent=new Date().toLocaleTimeString();
 }
 async function refresh(user){
- try{const token=await user.getIdToken();const response=await fetch("/.netlify/functions/fleet",{headers:{Authorization:"Bearer "+token},cache:"no-store"});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||"Fleet unavailable");fleet=result.devices||[];render();}
+ try{const token=await user.getIdToken();const response=await fetch("/.netlify/functions/fleet",{headers:{Authorization:"Bearer "+token},cache:"no-store"});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||"Fleet unavailable");fleet=[...(result.devices||[])];const known=new Set(fleet.map(d=>d.deviceId));fleet.push(...DEMO_DEVICES.filter(d=>!known.has(d.deviceId)));render();}
  catch(e){console.error(e);rows.innerHTML='<tr><td colspan="7">Unable to load registered devices. Please refresh after checking the connection.</td></tr>';}
 }
 document.getElementById("device-search")?.addEventListener("input",render);
