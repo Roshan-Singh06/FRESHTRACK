@@ -1,7 +1,16 @@
 [build]
   publish = "."
 
-# Public account login page.\n[[redirects]]\n  from = "/login"\n  to = "/login.html"\n  status = 200\n\n# QR scan entry point: show the choice page first.
+[functions]
+  directory = "netlify/functions"
+
+# Public account login page.
+[[redirects]]
+  from = "/login"
+  to = "/login.html"
+  status = 200
+
+# QR scan entry point: show the choice page first.
 [[redirects]]
   from = "/device/*"
   to = "/qr.html?id=:splat"
