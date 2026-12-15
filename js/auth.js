@@ -1,0 +1,11 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+const firebaseConfig={apiKey:"AIzaSyAk0hUEUjtkIoTCGYEcff2X7jqqU2YsaWQ",authDomain:"freshtrack-9b6e9.firebaseapp.com",databaseURL:"https://freshtrack-9b6e9-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"freshtrack-9b6e9",storageBucket:"freshtrack-9b6e9.firebasestorage.app",messagingSenderId:"531552013926",appId:"1:531552013926:web:b197028b3c3269fb5967a7"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),provider=new GoogleAuthProvider();
+const message=document.getElementById("auth-message"),form=document.getElementById("email-form");
+const say=(s,error=false)=>{message.textContent=s;message.className="auth-message"+(error?" error":"");};
+onAuthStateChanged(auth,user=>{if(user){if(user.emailVerified||user.providerData.some(p=>p.providerId==="google.com"))location.replace("/");else say("Please verify your email using the link we sent, then sign in again.",true);}});
+document.getElementById("google-signin").addEventListener("click",async()=>{try{await signInWithPopup(auth,provider);}catch(e){say(e.message,true);}});
+form.addEventListener("submit",async e=>{e.preventDefault();try{await signInWithEmailAndPassword(auth,form.email.value.trim(),form.password.value);}catch(e){say(e.message,true);}});
+document.getElementById("create-account").addEventListener("click",async()=>{try{const c=await createUserWithEmailAndPassword(auth,form.email.value.trim(),form.password.value);await sendEmailVerification(c.user);await signOut(auth);say("Account created. Check your inbox and verify your email before signing in.");}catch(e){say(e.message,true);}});
+document.getElementById("forgot-password").addEventListener("click",async()=>{try{const email=form.email.value.trim();if(!email)throw new Error("Enter your email address first.");await sendPasswordResetEmail(auth,email);say("Password reset email sent. Check your inbox.");}catch(e){say(e.message,true);}});
