@@ -82,7 +82,8 @@ export default async request => {
         const before = snap.val();
         const updates = {containerId:clean(body.containerId,50),crateId:clean(body.crateId,50),shipmentId:clean(body.shipmentId,50),commodity:clean(body.commodity,60),updatedAt:Date.now(),updatedBy:user.uid};
         await ref.update(updates);
-        await db.ref("auditLog").push({action:"CUSTOMER_UPDATED_CRATE_DETAILS",targetId:deviceId,actorUid:user.uid,actorEmail:user.email,timestamp:Date.now(),before,after:{...before,...updates}});
+        try { await db.ref("auditLog").push({action:"CUSTOMER_UPDATED_CRATE_DETAILS",targetId:deviceId,actorUid:user.uid,actorEmail:user.email,timestamp:Date.now(),before,after:{...before,...updates}}); }
+        catch(auditError) { console.error("Customer detail audit write failed:",auditError?.message||"unknown error"); }
         return jsonResponse({ok:true,device:{deviceId,...before,...updates}});
       }
       if (action === "requestPasswordChange") {
@@ -97,7 +98,8 @@ export default async request => {
         if (duplicate) return jsonResponse({ok:false,error:"A password-change request for this crate is already pending."},409);
         const record={deviceId,ownerUid:user.uid,ownerEmail:user.email,newPasswordHash:passwordHash(newPassword),status:"pending",createdAt:Date.now()};
         const created=await queue.push(record);
-        await db.ref("auditLog").push({action:"CUSTOMER_REQUESTED_CRATE_PASSWORD_CHANGE",targetId:deviceId,actorUid:user.uid,actorEmail:user.email,timestamp:Date.now()});
+        try { await db.ref("auditLog").push({action:"CUSTOMER_REQUESTED_CRATE_PASSWORD_CHANGE",targetId:deviceId,actorUid:user.uid,actorEmail:user.email,timestamp:Date.now()}); }
+        catch(auditError) { console.error("Password request audit write failed:",auditError?.message||"unknown error"); }
         return jsonResponse({ok:true,requestId:created.key,status:"pending"},201);
       }
       return jsonResponse({ok:false,error:"Administrator access required for this action."},403);
@@ -111,7 +113,8 @@ export default async request => {
       const record=snap.val();
       if(action==="approvePasswordChange") await db.ref("deviceRegistry/"+record.deviceId).update({passwordHash:record.newPasswordHash,passwordUpdatedAt:Date.now(),passwordUpdatedBy:user.email});
       await ref.update({status:action==="approvePasswordChange"?"approved":"rejected",reviewedAt:Date.now(),reviewedBy:user.email,newPasswordHash:null});
-      await db.ref("auditLog").push({action:action==="approvePasswordChange"?"CRATE_PASSWORD_CHANGE_APPROVED":"CRATE_PASSWORD_CHANGE_REJECTED",targetId:record.deviceId,actorUid:user.uid,actorEmail:user.email,timestamp:Date.now(),requestId});
+      try { await db.ref("auditLog").push({action:action==="approvePasswordChange"?"CRATE_PASSWORD_CHANGE_APPROVED":"CRATE_PASSWORD_CHANGE_REJECTED",targetId:record.deviceId,actorUid:user.uid,actorEmail:user.email,timestamp:Date.now(),requestId}); }
+      catch(auditError) { console.error("Password review audit write failed:",auditError?.message||"unknown error"); }
       return jsonResponse({ok:true,status:action==="approvePasswordChange"?"approved":"rejected"});
     }
     if (!requestId || !["approve","reject"].includes(action)) return jsonResponse({ok:false,error:"Invalid approval request."},400);
